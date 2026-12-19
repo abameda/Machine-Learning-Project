@@ -1,0 +1,11 @@
+.venv/
+node_modules/
+__pycache__/
+*.pyc
+web/dist/
+.ipynb_checkpoints/
+# personal / local-only material
+media/*
+!media/README.txt
+router-audit/
+graphify-out/
