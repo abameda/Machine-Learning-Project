@@ -1,0 +1,3 @@
+# Datasets and notebooks are stored exactly as provided: no line-ending conversion.
+*.csv   -text
+*.ipynb -text
