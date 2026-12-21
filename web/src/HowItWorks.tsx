@@ -9,6 +9,7 @@ export function HowItWorks({ exp }: { exp: Experiment }) {
   const m = exp.metrics;
   const isClass = exp.task === "classification";
   const features = exp.extras.features;
+  const note = t.notes[exp.key]?.(exp);
   return (
     <div className="how">
       <section>
@@ -43,31 +44,36 @@ export function HowItWorks({ exp }: { exp: Experiment }) {
           <>
             <div className="metrics">
               <Metric label={t.accuracy} value={pct(m.accuracy)} />
-              <Metric label={t.precisionSurvived} value={pct(m.per_class["1"].precision)} />
-              <Metric label={t.recallSurvived} value={pct(m.per_class["1"].recall)} />
+              <Metric label={t.precisionYes} value={pct(m.per_class["1"].precision)} />
+              <Metric label={t.recallYes} value={pct(m.per_class["1"].recall)} />
             </div>
             <table className="confusion">
               <caption>{t.confusionCaption(m.n_test)}</caption>
               <thead>
                 <tr>
                   <th />
-                  <th scope="col">{t.predDied}</th>
-                  <th scope="col">{t.predSurvived}</th>
+                  <th scope="col">{t.predNo}</th>
+                  <th scope="col">{t.predYes}</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <th scope="row">{t.died}</th>
+                  <th scope="row">{t.rowNo}</th>
                   <td className="hit">{m.confusion[0][0]}</td>
                   <td>{m.confusion[0][1]}</td>
                 </tr>
                 <tr>
-                  <th scope="row">{t.survivedRow}</th>
+                  <th scope="row">{t.rowYes}</th>
                   <td>{m.confusion[1][0]}</td>
                   <td className="hit">{m.confusion[1][1]}</td>
                 </tr>
               </tbody>
             </table>
+            <p className="how__note">
+              {t.studentCounts(m.n_test.toLocaleString("en-US"), m.n_train.toLocaleString("en-US"))}
+              {t.healthNote}
+              {note}
+            </p>
           </>
         ) : (
           <>
@@ -79,7 +85,7 @@ export function HowItWorks({ exp }: { exp: Experiment }) {
             </div>
             <p className="how__note">
               {t.diamondCounts(m.n_test.toLocaleString("en-US"), m.n_train.toLocaleString("en-US"))}
-              {exp.key === "diamonds-poly" ? t.polyNote : t.linearNote}
+              {note}
             </p>
           </>
         )}

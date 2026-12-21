@@ -50,7 +50,7 @@ export function Gallery({ experiments }: { experiments: Experiment[] }) {
   );
 }
 
-/** Small, real-data previews: survivors by age, held-out fit, and the carat–price cloud. */
+/** Small, real-data previews: depressed vs not by the first swept input, held-out fit, and the carat–price cloud. */
 function MiniChart({ exp }: { exp: Experiment }) {
   const W = 320, H = 120;
   let marks: React.ReactNode = null;
@@ -67,14 +67,16 @@ function MiniChart({ exp }: { exp: Experiment }) {
     );
   } else if (exp.extras.observed) {
     const rows = exp.extras.observed.rows;
+    const last = (r: number[]) => r[r.length - 1];
     if (exp.task === "classification") {
-      const sx = scale(0, 80, 6, W - 6);
+      const xs = rows.map((r) => r[0]);
+      const sx = scale(Math.min(...xs), Math.max(...xs), 6, W - 6);
       marks = rows.slice(0, 400).map((r, i) => (
-        <circle key={i} cx={sx(r[0])} cy={r[2] === 1 ? 34 + (i % 5) * 4 : 74 + (i % 5) * 4} r={1.8} className={r[2] === 1 ? "" : "mini__dim"} />
+        <circle key={i} cx={sx(r[0])} cy={last(r) === 1 ? 34 + (i % 5) * 4 : 74 + (i % 5) * 4} r={1.8} className={last(r) === 1 ? "" : "mini__dim"} />
       ));
     } else {
       const sx = scale(0.2, 2.6, 6, W - 6), sy = scale(0, 19000, H - 6, 6);
-      marks = rows.filter((r) => r[0] <= 2.6).map((r, i) => <circle key={i} cx={sx(r[0])} cy={sy(r[3])} r={1.8} />);
+      marks = rows.filter((r) => r[0] <= 2.6).map((r, i) => <circle key={i} cx={sx(r[0])} cy={sy(last(r))} r={1.8} />);
     }
   }
   return (

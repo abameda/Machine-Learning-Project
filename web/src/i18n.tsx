@@ -3,6 +3,9 @@ import type { ChoiceInput, Experiment, InputSpec } from "./api";
 
 export type Lang = "en" | "ar";
 
+const money = (v: number) => `${v < 0 ? "−" : ""}$${Math.abs(Math.round(v)).toLocaleString("en-US")}`;
+const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
+
 /**
  * All interface text, in English and Egyptian Arabic.
  * The API describes experiments in English (its labels double as data); the Arabic
@@ -26,19 +29,49 @@ const en = {
   author: "Abdelhmeed Elshorbagy",
   external: "↗",
   nav: {
-    titanic: "Titanic survival",
-    "diamonds-linear": "Diamond price · linear",
-    "diamonds-poly": "Diamond price · polynomial",
+    "diamonds-simple": "One line",
+    "diamonds-linear": "Linear",
+    "diamonds-poly": "Polynomial",
+    "depression-logreg": "Logistic",
+    "depression-tree": "Tree",
+    "depression-knn": "KNN",
+    "depression-nb": "Bayes",
+    "depression-svm": "SVM",
   } as Record<string, string>,
 
   // Gallery
-  galleryEyebrow: "A machine learning project in three experiments",
+  galleryEyebrow: "A machine learning project in eight experiments",
   galleryTitle: ["Ask a model.", "Change one thing.", "See what moves."],
   blurb: {
-    titanic: {
-      question: "Given a passenger's ticket, age and family aboard, how likely were they to survive?",
+    "diamonds-simple": {
+      question: "How far can a diamond's weight alone take you towards its price?",
+      model: "Simple linear regression",
+      data: "Diamonds · 50,388 stones",
+    },
+    "depression-logreg": {
+      question: "From a student's health, relationships and studies, how likely is depression?",
       model: "Logistic regression",
-      data: "Titanic · 891 passengers",
+      data: "Students · 4,464 surveyed",
+    },
+    "depression-tree": {
+      question: "Can three yes/no questions tell whether a student is depressed?",
+      model: "Decision tree, depth 3",
+      data: "Students · 4,464 surveyed",
+    },
+    "depression-knn": {
+      question: "What did the five most similar students report?",
+      model: "K-nearest neighbours, k = 5",
+      data: "Students · 4,464 surveyed",
+    },
+    "depression-nb": {
+      question: "What if every answer counted as independent evidence?",
+      model: "Gaussian naive Bayes",
+      data: "Students · 4,464 surveyed",
+    },
+    "depression-svm": {
+      question: "Where is the widest boundary between depressed and not?",
+      model: "Support vector machine",
+      data: "Students · 4,464 surveyed",
     },
     "diamonds-linear": {
       question: "What is a diamond worth, if every feature adds a fixed amount to the price?",
@@ -68,7 +101,7 @@ const en = {
   baselineKey: "baseline",
   heldCarat: "x, y, z scale with carat; other inputs held at your values",
   heldOther: "other inputs held at your values",
-  trainingPassengers: "training passengers (survived on top)",
+  trainingStudents: "training students (depressed on top)",
   trainingDiamonds: "training diamonds",
   yourInput: "your input",
 
@@ -80,11 +113,10 @@ const en = {
 
   // Result
   prediction: "Prediction",
-  chanceOfSurvival: "Chance of survival",
-  predictedSurvive: "Predicted to survive",
-  predictedNotSurvive: "Predicted not to survive",
-  survived: "survived",
-  didNotSurvive: "did not survive",
+  predictedYes: "Predicted: depressed",
+  predictedNo: "Predicted: not depressed",
+  actualYes: "depressed",
+  actualNo: "not depressed",
   now: "Now",
   fixInput: "Fix the highlighted input to update",
   actual: "Actual",
@@ -99,9 +131,9 @@ const en = {
   arrow: "→",
   backToBaseline: "Back to baseline",
   unpin: "Unpin",
-  barSurvived: "Survived",
-  barNotSurvived: "Did not survive",
-  survivedPercent: (n: number) => `Survived ${n} percent`,
+  barYes: "Depressed",
+  barNo: "Not depressed",
+  yesPercent: (n: number) => `Depressed ${n} percent`,
   pts: "pts",
 
   // How it works
@@ -119,20 +151,33 @@ const en = {
   ),
   measured: "Measured on the held-out set",
   accuracy: "Accuracy",
-  precisionSurvived: "Precision (survived)",
-  recallSurvived: "Recall (survived)",
-  confusionCaption: (n: number) => `Confusion matrix, ${n} passengers`,
-  predDied: "Pred. died",
-  predSurvived: "Pred. survived",
-  died: "Died",
-  survivedRow: "Survived",
+  precisionYes: "Precision (depressed)",
+  recallYes: "Recall (depressed)",
+  confusionCaption: (n: number) => `Confusion matrix, ${n} students`,
+  predNo: "Pred. not depressed",
+  predYes: "Pred. depressed",
+  rowNo: "Not depressed",
+  rowYes: "Depressed",
   r2Test: "R² test",
   r2Train: "R² train",
   mae: "Mean abs. error",
   rmse: "RMSE",
   diamondCounts: (test: string, train: string) => `${test} test diamonds, ${train} training.`,
-  polyNote: " The notebook prints the error as “MSE: 401.64”; that figure is the mean absolute error.",
-  linearNote: " Linear prices can dip below $0 for very small stones, as in the notebook.",
+  studentCounts: (test: string, train: string) => `${test} test students, ${train} training.`,
+  notes: {
+    "diamonds-simple": (e: Experiment) =>
+      ` One straight line: price = ${money(e.extras.intercept!)} + ${money(e.extras.coefficients!.carat)} × carat. ` +
+      "The most expensive stones were removed as outliers first, so the line never sees them.",
+    "diamonds-linear": () => " Linear prices can dip below $0 for very small stones, as in the notebook.",
+    "diamonds-poly": () => " The notebook prints the error as “MSE: 401.64”; that figure is the mean absolute error.",
+    "depression-knn": () =>
+      " k was picked by its score on this same test set, so the test accuracy is slightly optimistic.",
+    "depression-svm": (e: Experiment) =>
+      ` The notebook also retrained without Health condition: accuracy fell to ${pct(e.metrics.without_health.accuracy)}` +
+      ` and only ${pct(e.metrics.without_health.recall_1)} of depressed students were caught.`,
+  } as Record<string, (e: Experiment) => string>,
+  healthNote:
+    " Every student with a Critical health condition in this data is depressed, and every one with Good health is not, so Health condition does most of the work.",
 
   // Charts
   holdoutAria: "Actual versus predicted price for held-out diamonds",
@@ -141,7 +186,7 @@ const en = {
   perfectPrediction: "perfect prediction",
   thisDiamond: "This diamond",
   curveAria: (target: string, x: string) => `${target} as ${x} varies`,
-  pSurvived: "P(survived)",
+  pYes: "P(depressed)",
   threshold: "Decision threshold: 50%",
 
   // Team
@@ -182,16 +227,73 @@ const en = {
 
 export type Text = typeof en;
 
+const DEP_DUMMIES_AR = "ترميز One-hot للمتغيرات الفئوية الثمانية مع حذف المستوى الأول من كل منها";
+const DEP_MAP_AR = "تحويل Depression إلى 1 (Yes) و0 (No)";
+const DEP_SCALE_AR =
+  "StandardScaler على Age وCurrent_semester وCost_without_study (دون CGPA)، مُدرَّب على بيانات التدريب فقط";
+const DEP_STEPS_AR = [
+  DEP_DUMMIES_AR,
+  DEP_MAP_AR,
+  "تقسيم البيانات بنسبة 70/30 بين التدريب والاختبار، random_state=101 (دون stratify)",
+  DEP_SCALE_AR,
+];
+
 const AR_EXP: Record<string, { title: string; target: string; steps: string[] }> = {
-  titanic: {
-    title: "مين نجا من تيتانيك؟",
-    target: "احتمال النجاة",
+  "diamonds-simple": {
+    title: "تسعير ألماظة بوزنها",
+    target: "السعر المتوقع",
     steps: [
-      "حُذفت الأعمدة Cabin وPassengerId وName وTicket",
-      "استُكملت القيم المفقودة في Age بالوسيط (28)، وفي Embarked بالمنوال (S)",
-      "ترميز One-hot للمتغيرين Sex وEmbarked مع حذف المستوى الأول (female وC)",
+      "حُذف عمود الفهرس و20 صفًا تساوي فيها x أو y أو z صفرًا",
+      "حُذفت 3,532 قيمة شاذة في السعر (6.6%) بقاعدة 1.5 × IQR: استُبعدت الأسعار الأعلى من $11,885",
+      "الإبقاء على متغير واحد فقط هو القيراط (carat)",
       "تقسيم البيانات بنسبة 70/30 بين التدريب والاختبار، random_state=101",
-      "LogisticRegression() بالإعدادات الافتراضية (lbfgs، 100 تكرار، دون تحجيم)",
+      "LinearRegression(): خط مستقيم واحد، السعر = الثابت + الميل × القيراط",
+    ],
+  },
+  "depression-logreg": {
+    title: "الطالب ده مكتئب؟ إجابة لوجستية",
+    target: "احتمال الاكتئاب",
+    steps: [
+      DEP_DUMMIES_AR,
+      DEP_MAP_AR,
+      "تقسيم البيانات بنسبة 70/30 بين التدريب والاختبار مع الحفاظ على نسب Depression (stratify)، random_state=101",
+      DEP_SCALE_AR,
+      "LogisticRegression() بالإعدادات الافتراضية",
+    ],
+  },
+  "depression-tree": {
+    title: "الطالب ده مكتئب؟ تلات أسئلة آه أو لأ",
+    target: "احتمال الاكتئاب",
+    steps: [
+      ...DEP_STEPS_AR,
+      "DecisionTreeClassifier(criterion='entropy', max_depth=3, random_state=0): ثلاثة أسئلة على الأكثر لكل إجابة",
+    ],
+  },
+  "depression-knn": {
+    title: "الطالب ده مكتئب؟ اسأل أقرب الجيران",
+    target: "احتمال الاكتئاب",
+    steps: [
+      ...DEP_STEPS_AR,
+      "جُرّبت قيم k = 1، 3، …، 39 واختيرت صاحبة أعلى دقة على الاختبار: k = 5",
+      "KNeighborsClassifier(n_neighbors=5): الإجابة تصويت بين أكثر 5 طلاب تشابهًا",
+    ],
+  },
+  "depression-nb": {
+    title: "الطالب ده مكتئب؟ وزن الأدلة",
+    target: "احتمال الاكتئاب",
+    steps: [
+      ...DEP_STEPS_AR,
+      "GaussianNB(): يُعامَل كل عمود دليلًا مستقلًا، وتُجمع الأدلة بقاعدة بايز",
+    ],
+  },
+  "depression-svm": {
+    title: "الطالب ده مكتئب؟ أوسع هامش فاصل",
+    target: "احتمال الاكتئاب",
+    steps: [
+      "تقسيم البيانات بنسبة 80/20 بين التدريب والاختبار مع الحفاظ على نسب Depression (stratify)، random_state=42",
+      "OneHotEncoder للمتغيرات الفئوية الثمانية مع الإبقاء على كل المستويات",
+      "StandardScaler للمتغيرات الرقمية الأربعة (Age وCurrent_semester وCGPA وCost_without_study)",
+      "SVC() بالإعدادات الافتراضية (نواة RBF، C=1)؛ الاحتمالات المعروضة هنا مأخوذة من Platt scaling",
     ],
   },
   "diamonds-linear": {
@@ -219,13 +321,26 @@ const AR_EXP: Record<string, { title: string; target: string; steps: string[] }>
 };
 
 const AR_INPUT: Record<string, { label: string; unit?: string; hint?: string; options?: string[] }> = {
-  Sex: { label: "الجنس", options: ["أنثى", "ذكر"] },
-  Pclass: { label: "درجة التذكرة", options: ["الأولى", "الثانية", "الثالثة"] },
-  Age: { label: "العمر", unit: "سنة", hint: "استُكملت الأعمار المفقودة بالوسيط (28)" },
-  Fare: { label: "سعر التذكرة" },
-  SibSp: { label: "الإخوة / الأزواج على متن السفينة" },
-  Parch: { label: "الآباء / الأبناء على متن السفينة" },
-  Embarked: { label: "ميناء الصعود", options: ["شيربورغ", "كوينزتاون", "ساوثهامبتون"] },
+  Health_condition: {
+    label: "الحالة الصحية",
+    hint: "أقوى إشارة في البيانات دي؛ شوف «آلية العمل»",
+    options: ["جيدة", "عادية", "غير طبيعية", "حرجة"],
+  },
+  Gender: { label: "النوع", options: ["أنثى", "ذكر"] },
+  Relationship_status: { label: "الحالة العاطفية", options: ["سنجل", "في علاقة", "معقّدة"] },
+  Marital_status: { label: "الحالة الاجتماعية", options: ["غير متزوج", "متزوج", "منفصل"] },
+  Family_background: { label: "المستوى المادي للأسرة", options: ["متوسط أدنى", "متوسط", "غني"] },
+  Living_style: { label: "السكن", options: ["سكن عزّاب", "مع الأسرة"] },
+  friend_circle: { label: "عنده شلة صحاب", options: ["آه", "لأ"] },
+  Home_division: {
+    label: "المحافظة (Division)",
+    hint: "تقسيم إداري في بنجلاديش",
+    options: ["باريسال", "شيتاجونج", "دكا", "خولنا", "ميمنسينج", "راجشاهي", "رانجبور", "سيلهيت"],
+  },
+  Age: { label: "العمر", unit: "سنة" },
+  Current_semester: { label: "الترم الحالي" },
+  CGPA: { label: "المعدل التراكمي (CGPA)", hint: "من 4.00" },
+  Cost_without_study: { label: "مصاريف المعيشة (من غير الدراسة)" },
   carat: { label: "القيراط", unit: "قيراط" },
   cut: { label: "جودة القطع", options: ["مقبول", "جيد", "جيد جدًا", "ممتاز", "مثالي"] },
   color: { label: "اللون", hint: "J الأسوأ وD الأفضل" },
@@ -254,18 +369,48 @@ const ar: Text = {
   author: "عبد الحميد الشوربجي",
   external: "↖",
   nav: {
-    titanic: "النجاة من تيتانيك",
-    "diamonds-linear": "سعر الماس · خطي",
-    "diamonds-poly": "سعر الماس · متعدد الحدود",
+    "diamonds-simple": "خط واحد",
+    "diamonds-linear": "خطي",
+    "diamonds-poly": "متعدد الحدود",
+    "depression-logreg": "لوجستي",
+    "depression-tree": "شجرة",
+    "depression-knn": "KNN",
+    "depression-nb": "بايز",
+    "depression-svm": "SVM",
   },
 
-  galleryEyebrow: "مشروع تعلّم آلي في ثلاث تجارب",
+  galleryEyebrow: "مشروع تعلّم آلي في ثماني تجارب",
   galleryTitle: ["اسأل موديل.", "غيّر حاجة واحدة.", "وشوف إيه اللي هيتحرك."],
   blurb: {
-    titanic: {
-      question: "لو عرفنا تذكرة الراكب وسنّه وأهله اللي معاه، كان احتمال ينجو قد إيه؟",
+    "diamonds-simple": {
+      question: "وزن الألماظة لوحده يقدر يوصّلنا لسعرها لحد فين؟",
+      model: "انحدار خطي بسيط",
+      data: "ألماظ · 50,388 حجر",
+    },
+    "depression-logreg": {
+      question: "من صحة الطالب وعلاقاته ودراسته، احتمال يكون عنده اكتئاب قد إيه؟",
       model: "انحدار لوجستي",
-      data: "تيتانيك · 891 راكبًا",
+      data: "طلاب · 4,464 في الاستبيان",
+    },
+    "depression-tree": {
+      question: "تلات أسئلة إجابتها آه أو لأ تكفي نعرف الطالب مكتئب ولا لأ؟",
+      model: "شجرة قرار بعمق 3",
+      data: "طلاب · 4,464 في الاستبيان",
+    },
+    "depression-knn": {
+      question: "أقرب خمس طلاب شبهه قالوا إيه؟",
+      model: "أقرب الجيران، k = 5",
+      data: "طلاب · 4,464 في الاستبيان",
+    },
+    "depression-nb": {
+      question: "لو كل إجابة اتحسبت دليل مستقل لوحدها؟",
+      model: "بايز الساذج (Gaussian)",
+      data: "طلاب · 4,464 في الاستبيان",
+    },
+    "depression-svm": {
+      question: "فين أوسع حد فاصل بين المكتئب واللي مش مكتئب؟",
+      model: "آلة متجهات الدعم (SVM)",
+      data: "طلاب · 4,464 في الاستبيان",
     },
     "diamonds-linear": {
       question: "الألماظة تسوى كام، لو كل خاصية بتزوّد السعر بمبلغ ثابت؟",
@@ -294,7 +439,7 @@ const ar: Text = {
   baselineKey: "خط الأساس",
   heldCarat: "تتغير x وy وz مع القيراط، وتبقى بقية المدخلات ثابتة عند قيمك",
   heldOther: "تبقى بقية المدخلات ثابتة عند قيمك",
-  trainingPassengers: "ركاب بيانات التدريب (الناجون في الأعلى)",
+  trainingStudents: "طلاب بيانات التدريب (المكتئبون في الأعلى)",
   trainingDiamonds: "ماسات بيانات التدريب",
   yourInput: "مدخلاتك",
 
@@ -304,11 +449,10 @@ const ar: Text = {
   increase: (label) => `زوّد ${label}`,
 
   prediction: "التنبؤ",
-  chanceOfSurvival: "احتمال النجاة",
-  predictedSurvive: "التنبؤ: ينجو",
-  predictedNotSurvive: "التنبؤ: لا ينجو",
-  survived: "نجا",
-  didNotSurvive: "لم ينجُ",
+  predictedYes: "التنبؤ: مكتئب",
+  predictedNo: "التنبؤ: غير مكتئب",
+  actualYes: "مكتئب",
+  actualNo: "غير مكتئب",
   now: "الحالي",
   fixInput: "صلّح المدخل المتعلّم عليه عشان التوقع يتحدّث",
   actual: "القيمة الفعلية",
@@ -323,9 +467,9 @@ const ar: Text = {
   arrow: "←",
   backToBaseline: "ارجع لخط الأساس",
   unpin: "شيل التثبيت",
-  barSurvived: "نجا",
-  barNotSurvived: "لم ينجُ",
-  survivedPercent: (n) => `احتمال النجاة ${n} بالمئة`,
+  barYes: "مكتئب",
+  barNo: "غير مكتئب",
+  yesPercent: (n) => `احتمال الاكتئاب ${n} بالمئة`,
   pts: "نقطة",
 
   features: "المتغيرات",
@@ -342,20 +486,32 @@ const ar: Text = {
   ),
   measured: "النتائج على مجموعة الاختبار",
   accuracy: "الدقة (Accuracy)",
-  precisionSurvived: "الضبط (Precision) للناجين",
-  recallSurvived: "الاستدعاء (Recall) للناجين",
-  confusionCaption: (n) => `مصفوفة الالتباس، ${n} راكبًا`,
-  predDied: "المتوقع: توفي",
-  predSurvived: "المتوقع: نجا",
-  died: "توفي",
-  survivedRow: "نجا",
+  precisionYes: "الضبط (Precision) للمكتئبين",
+  recallYes: "الاستدعاء (Recall) للمكتئبين",
+  confusionCaption: (n) => `مصفوفة الالتباس، ${n} طالبًا`,
+  predNo: "المتوقع: غير مكتئب",
+  predYes: "المتوقع: مكتئب",
+  rowNo: "غير مكتئب",
+  rowYes: "مكتئب",
   r2Test: "R² للاختبار",
   r2Train: "R² للتدريب",
   mae: "متوسط الخطأ المطلق",
   rmse: "RMSE",
   diamondCounts: (test, train) => `${test} ماسة للاختبار، و${train} للتدريب.`,
-  polyNote: " يطبع الدفتر الخطأ بصيغة “MSE: 401.64”، غير أن هذا الرقم هو في الحقيقة متوسط الخطأ المطلق.",
-  linearNote: " قد تنخفض الأسعار في النموذج الخطي إلى ما دون $0 للأحجار الصغيرة جدًا، كما في الدفتر.",
+  studentCounts: (test, train) => `${test} طالبًا للاختبار، و${train} للتدريب.`,
+  notes: {
+    "diamonds-simple": (e) =>
+      ` خط مستقيم واحد: السعر = \u2066${money(e.extras.intercept!)} + ${money(e.extras.coefficients!.carat)} × القيراط\u2069. ` +
+      "حُذفت أغلى الأحجار أولًا بوصفها قيمًا شاذة، فلا يراها الخط أبدًا.",
+    "diamonds-linear": () => " قد تنخفض الأسعار في النموذج الخطي إلى ما دون $0 للأحجار الصغيرة جدًا، كما في الدفتر.",
+    "diamonds-poly": () => " يطبع الدفتر الخطأ بصيغة “MSE: 401.64”، غير أن هذا الرقم هو في الحقيقة متوسط الخطأ المطلق.",
+    "depression-knn": () => " اختيرت قيمة k بحسب نتيجتها على مجموعة الاختبار نفسها، لذا فدقة الاختبار متفائلة قليلًا.",
+    "depression-svm": (e) =>
+      ` أعاد الدفتر التدريب أيضًا دون متغير الحالة الصحية: انخفضت الدقة إلى \u2066${pct(e.metrics.without_health.accuracy)}\u2069` +
+      `، ولم يُكتشف سوى \u2066${pct(e.metrics.without_health.recall_1)}\u2069 من الطلاب المكتئبين.`,
+  },
+  healthNote:
+    " في هذه البيانات، كل طالب حالته الصحية «حرجة» مكتئب، وكل طالب حالته «جيدة» غير مكتئب، لذا تقوم الحالة الصحية بمعظم العمل.",
 
   holdoutAria: "السعر الفعلي مقابل السعر المتوقع لماسات مجموعة الاختبار",
   predictedPrice: "السعر المتوقع",
@@ -363,7 +519,7 @@ const ar: Text = {
   perfectPrediction: "التنبؤ المثالي",
   thisDiamond: "هذه الماسة",
   curveAria: (target, x) => `${target} بتغيّر ${x}`,
-  pSurvived: "احتمال النجاة",
+  pYes: "احتمال الاكتئاب",
   threshold: "عتبة القرار: 50%",
 
   teamEyebrow: "الناس اللي ورا التجارب",

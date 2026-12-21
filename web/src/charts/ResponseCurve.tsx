@@ -18,8 +18,8 @@ interface Props {
 
 /**
  * Model output as one input sweeps its observed range, others held fixed.
- * Classification: P(survived) with passengers from the training set as a rug
- * (survivors along the top, non-survivors along the bottom).
+ * Classification: P(depressed) with students from the training set as a rug
+ * (depressed along the top, not depressed along the bottom).
  * Regression: predicted price over a cloud of training diamonds.
  */
 export function ResponseCurve({ exp, curve, baseCurve, now, base }: Props) {
@@ -54,7 +54,7 @@ export function ResponseCurve({ exp, curve, baseCurve, now, base }: Props) {
                 <rect x={-6} y={-6} width={box.iw + 12} height={box.ih + 12} />
               </clipPath>
             </defs>
-            <YAxis box={box} ticks={yTicks} pos={sy} format={(v) => formatAxis(exp, v)} label={isClass ? t.pSurvived : t.predictedPrice} />
+            <YAxis box={box} ticks={yTicks} pos={sy} format={(v) => formatAxis(exp, v)} label={isClass ? t.pYes : t.predictedPrice} />
             <XAxis box={box} ticks={niceTicks(x0, x1, 6)} pos={sx} format={(v) => String(+v.toFixed(2))} label={xLabel} />
             {isClass && (
               <line x1={0} x2={box.iw} y1={sy(0.5)} y2={sy(0.5)} className="threshold">

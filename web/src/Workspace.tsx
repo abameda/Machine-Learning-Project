@@ -28,7 +28,7 @@ function toPayload(exp: Experiment, draft: Record<string, Value>): Record<string
   return out;
 }
 
-/** Number fields hold editable text; choice fields keep the option's own type (e.g. Pclass 1, not "1"). */
+/** Number fields hold editable text; choice fields keep the option's own type (a numeric option stays a number). */
 const toDraft = (exp: Experiment, inputs: Record<string, Value>) =>
   Object.fromEntries(
     exp.inputs.map((s) => {
@@ -257,11 +257,11 @@ function ChartCaption({ exp, sweep }: { exp: Experiment; sweep: string | null })
       </>
     );
   }
-  const held = sweep === "carat" ? t.heldCarat : t.heldOther;
+  const held = exp.inputs.length === 1 ? null : sweep === "carat" && exp.caratScalesDims ? t.heldCarat : t.heldOther;
   return (
     <>
-      <span className="caption-text">{held}.</span>
-      {exp.task === "classification" ? key("k-rug", t.trainingPassengers) : key("k-obs", t.trainingDiamonds)}
+      {held && <span className="caption-text">{held}.</span>}
+      {exp.task === "classification" ? key("k-rug", t.trainingStudents) : key("k-obs", t.trainingDiamonds)}
       {key("k-now", t.yourInput)}
       {key("k-base", t.baselineKey)}
     </>

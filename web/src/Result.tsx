@@ -28,17 +28,17 @@ function Big({ exp, value, className }: { exp: Experiment; value: number; classN
 
 function verdict(exp: Experiment, p: Prediction, t: Text) {
   if (exp.task !== "classification") return null;
-  return p.label === 1 ? t.predictedSurvive : t.predictedNotSurvive;
+  return p.label === 1 ? t.predictedYes : t.predictedNo;
 }
 
 function actualText(exp: Experiment, v: number, t: Text) {
-  return exp.task === "classification" ? (v === 1 ? t.survived : t.didNotSurvive) : formatValue(exp, v);
+  return exp.task === "classification" ? (v === 1 ? t.actualYes : t.actualNo) : formatValue(exp, v);
 }
 
 export function Result({ exp, prediction, stale, baseline, changes, actual, onPin, onUnpin, onRestore }: Props) {
   const t = useT();
   const isClass = exp.task === "classification";
-  const label = isClass ? t.chanceOfSurvival : t.targetLabel(exp);
+  const label = t.targetLabel(exp);
   // Difference of the values as displayed, so "66% → 12%" reads as −54 pts, not a rounding artefact.
   const shownValue = (v: number) => (isClass ? Math.round(v * 100) / 100 : Math.round(v));
   const delta = prediction && baseline ? shownValue(prediction.value) - shownValue(baseline.value) : 0;
@@ -135,10 +135,10 @@ function ProbabilityBar({ now, base }: { now: number; base?: number }) {
   return (
     <div className="pbar">
       <div className="pbar__labels">
-        <span>{t.barSurvived} {ltr(`${Math.round(now * 100)}%`)}</span>
-        <span>{t.barNotSurvived} {ltr(`${Math.round((1 - now) * 100)}%`)}</span>
+        <span>{t.barYes} {ltr(`${Math.round(now * 100)}%`)}</span>
+        <span>{t.barNo} {ltr(`${Math.round((1 - now) * 100)}%`)}</span>
       </div>
-      <div className="pbar__track" role="img" aria-label={t.survivedPercent(Math.round(now * 100))}>
+      <div className="pbar__track" role="img" aria-label={t.yesPercent(Math.round(now * 100))}>
         <div className="pbar__fill" style={{ width: pct(now) }} />
         {base !== undefined && <div className="pbar__base" style={{ insetInlineStart: pct(base) }} title={t.baseline} />}
       </div>

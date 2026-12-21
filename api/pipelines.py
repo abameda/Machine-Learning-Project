@@ -1,11 +1,11 @@
-"""Reusable versions of the three notebook models.
+"""Reusable versions of the notebook models.
 
 Each experiment reproduces its notebook exactly:
   * the same row cleaning (done before the split, as in the notebook),
-  * the same train/test split (test_size=0.30, random_state=101),
-  * the same estimator settings,
-and wraps the column handling (pd.get_dummies(drop_first=True)) in a scikit-learn
-transformer so the fitted pipeline accepts raw, human-readable inputs.
+  * the same train/test split (size, seed and stratification),
+  * the same scaling and estimator settings,
+and wraps the column handling (pd.get_dummies(drop_first=True), partial scaling) in
+scikit-learn transformers so the fitted pipeline accepts raw, human-readable inputs.
 
 `api/verify_notebooks.py` checks these pipelines against the notebooks' own outputs.
 """
@@ -19,6 +19,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 from sklearn.base import BaseEstimator, TransformerMixin
+from sklearn.compose import ColumnTransformer
 from sklearn.linear_model import LinearRegression, LogisticRegression
 from sklearn.metrics import (
     accuracy_score,
@@ -29,11 +30,16 @@ from sklearn.metrics import (
     r2_score,
 )
 from sklearn.model_selection import train_test_split
+from sklearn.naive_bayes import GaussianNB
+from sklearn.neighbors import KNeighborsClassifier
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import PolynomialFeatures, StandardScaler
+from sklearn.preprocessing import OneHotEncoder, PolynomialFeatures, StandardScaler
+from sklearn.svm import SVC
+from sklearn.tree import DecisionTreeClassifier
 
 DATA_DIR = Path(__file__).resolve().parent.parent
 SPLIT = {"test_size": 0.30, "random_state": 101}
+KNN_KS = list(range(1, 40, 2))
 
 
 class NotebookDummies(BaseEstimator, TransformerMixin):
@@ -65,26 +71,41 @@ class NotebookDummies(BaseEstimator, TransformerMixin):
         return np.asarray(self.feature_names_, dtype=object)
 
 
+class ScaleColumns(BaseEstimator, TransformerMixin):
+    """StandardScaler on some columns only, in place, as `x_train[cols] = scaler.fit_transform(...)` does."""
+
+    def __init__(self, columns: list[str]):
+        self.columns = columns
+
+    def fit(self, X: pd.DataFrame, y=None):
+        self.scaler_ = StandardScaler().fit(X[self.columns])
+        return self
+
+    def transform(self, X: pd.DataFrame) -> pd.DataFrame:
+        out = X.copy()
+        out[self.columns] = self.scaler_.transform(X[self.columns])
+        return out
+
+
 # ---------------------------------------------------------------- data loading
 
 
-def load_titanic() -> pd.DataFrame:
-    """Rows and columns exactly as logreg.ipynb prepares them before get_dummies."""
-    df = pd.read_csv(DATA_DIR / "Titanic.csv")
-    df = df.drop("Cabin", axis=1)
-    df["Age"] = df["Age"].fillna(df["Age"].median())
-    df["Embarked"] = df["Embarked"].fillna(df["Embarked"].mode()[0])
-    return df.drop("PassengerId", axis=1)
-
-
 def load_diamonds() -> pd.DataFrame:
-    """Rows and columns exactly as mullinreg/polylinreg.ipynb prepare them."""
+    """Rows and columns exactly as the diamond notebooks prepare them."""
     df = pd.read_csv(DATA_DIR / "diamonds.csv").drop("Unnamed: 0", axis=1)
     return df[(df["x"] > 0) & (df["y"] > 0) & (df["z"] > 0)]
 
 
-TITANIC_NUMERIC = ["Pclass", "Age", "SibSp", "Parch", "Fare"]
-TITANIC_CATEGORICAL = ["Sex", "Embarked"]
+def iqr_bounds(s: pd.Series) -> tuple[float, float]:
+    """onelinreg.ipynb's remove_out: keep values within 1.5 IQR of the quartiles."""
+    q1, q3 = s.quantile(0.25), s.quantile(0.75)
+    return float(q1 - 1.5 * (q3 - q1)), float(q3 + 1.5 * (q3 - q1))
+
+
+def load_depression() -> pd.DataFrame:
+    return pd.read_csv(DATA_DIR / "Student_Depression_Dataset.csv")
+
+
 DIAMOND_NUMERIC = ["carat", "depth", "table", "x", "y", "z"]
 DIAMOND_CATEGORICAL = ["cut", "color", "clarity"]
 
@@ -92,16 +113,24 @@ CUT_ORDER = ["Fair", "Good", "Very Good", "Premium", "Ideal"]
 COLOR_ORDER = ["J", "I", "H", "G", "F", "E", "D"]  # worst -> best
 CLARITY_ORDER = ["I1", "SI2", "SI1", "VS2", "VS1", "VVS2", "VVS1", "IF"]  # worst -> best
 
+DEP_NUMERIC = ["Age", "Current_semester", "CGPA", "Cost_without_study"]
+DEP_CATEGORICAL = [
+    "Gender",
+    "Family_background",
+    "Relationship_status",
+    "Marital_status",
+    "Living_style",
+    "friend_circle",
+    "Health_condition",
+    "Home_division",
+]
+# The notebooks scale `select_dtypes(include='int')`: every numeric column except CGPA.
+DEP_SCALED = ["Age", "Current_semester", "Cost_without_study"]
+DEP_SWEEP = ["CGPA", "Age", "Cost_without_study"]
 
-def titanic_pipeline() -> Pipeline:
-    return Pipeline(
-        [
-            ("encode", NotebookDummies(TITANIC_NUMERIC, TITANIC_CATEGORICAL)),
-            # Notebook default: lbfgs, max_iter=100 (it stops at the limit with a
-            # ConvergenceWarning in the notebook too; kept as-is to match its results).
-            ("model", LogisticRegression()),
-        ]
-    )
+
+def diamonds_simple_pipeline() -> Pipeline:
+    return Pipeline([("model", LinearRegression())])
 
 
 def diamonds_linear_pipeline() -> Pipeline:
@@ -120,6 +149,38 @@ def diamonds_poly_pipeline() -> Pipeline:
             ("scale", StandardScaler()),
             ("poly", PolynomialFeatures(degree=2)),
             ("model", LinearRegression()),
+        ]
+    )
+
+
+def depression_pipeline(model) -> Pipeline:
+    """logreg.ipynb and dt_knn_nb.ipynb: get_dummies(drop_first), then scale the integer columns."""
+    return Pipeline(
+        [
+            ("encode", NotebookDummies(DEP_NUMERIC, DEP_CATEGORICAL)),
+            ("scale", ScaleColumns(DEP_SCALED)),
+            ("model", model),
+        ]
+    )
+
+
+def depression_svm_pipeline(categorical=DEP_CATEGORICAL) -> Pipeline:
+    """SVM_Classifiction.ipynb: one-hot every category (no level dropped), scale every number, SVC()."""
+    return Pipeline(
+        [
+            (
+                "encode",
+                ColumnTransformer(
+                    [
+                        ("cat", OneHotEncoder(handle_unknown="ignore"), list(categorical)),
+                        ("num", StandardScaler(), DEP_NUMERIC),
+                    ],
+                    verbose_feature_names_out=False,
+                ),
+            ),
+            # probability=True adds Platt scaling for the displayed probability; the fitted
+            # SVM, and so every predicted class, is the same as the notebook's SVC().
+            ("model", SVC(probability=True, random_state=0)),
         ]
     )
 
@@ -220,63 +281,7 @@ def _choice(name, label, options, labels=None, hint=""):
     }
 
 
-def build_titanic() -> Experiment:
-    df = load_titanic()
-    X, y = df[TITANIC_NUMERIC + TITANIC_CATEGORICAL], df["Survived"]
-    # The notebook splits after get_dummies; the split depends only on row count and
-    # seed, so splitting the raw frame selects the identical rows.
-    X_train, X_test, y_train, y_test = train_test_split(X, y, **SPLIT)
-    pipe = titanic_pipeline().fit(X_train, y_train)
-    y_pred = pipe.predict(X_test)
-    p, r, f1, support = precision_recall_fscore_support(y_test, y_pred)
-    inputs = [
-        _choice("Sex", "Sex", ["female", "male"], ["Female", "Male"]),
-        _choice("Pclass", "Ticket class", [1, 2, 3], ["1st", "2nd", "3rd"]),
-        _num("Age", "Age", X["Age"], step=1, unit="yrs", hint="Missing ages were filled with the median (28)"),
-        _num("Fare", "Fare", X["Fare"], step=0.5, unit="£"),
-        _num("SibSp", "Siblings / spouses aboard", X["SibSp"], step=1, integer=True),
-        _num("Parch", "Parents / children aboard", X["Parch"], step=1, integer=True),
-        _choice("Embarked", "Port of embarkation", ["C", "Q", "S"], ["Cherbourg", "Queenstown", "Southampton"]),
-    ]
-    exp = Experiment(
-        key="titanic",
-        title="Who survived the Titanic?",
-        notebook="logreg.ipynb",
-        task="classification",
-        target="Survived",
-        target_label="Survival probability",
-        pipeline=pipe,
-        X_train=X_train,
-        X_test=X_test,
-        y_train=y_train,
-        y_test=y_test,
-        inputs=inputs,
-        sweep_features=["Age", "Fare"],
-        preprocessing=[
-            "Dropped Cabin, PassengerId, Name and Ticket",
-            "Filled missing Age with the median (28) and missing Embarked with the mode (S)",
-            "One-hot encoded Sex and Embarked, dropping the first level (female, C)",
-            "70/30 train/test split, random_state=101",
-            "LogisticRegression() with default settings (lbfgs, 100 iterations, no scaling)",
-        ],
-    )
-    exp.metrics = {
-        "accuracy": float(accuracy_score(y_test, y_pred)),
-        "per_class": {
-            str(c): {"precision": float(p[i]), "recall": float(r[i]), "f1": float(f1[i]), "support": int(support[i])}
-            for i, c in enumerate([0, 1])
-        },
-        "confusion": confusion_matrix(y_test, y_pred).tolist(),
-        "n_train": int(len(X_train)),
-        "n_test": int(len(X_test)),
-    }
-    pts = X_train.assign(Survived=y_train)
-    exp.extras["observed"] = {
-        "features": ["Age", "Fare"],
-        "rows": pts[["Age", "Fare", "Survived"]].round(2).values.tolist(),
-    }
-    exp.extras["features"] = list(pipe.named_steps["encode"].feature_names_)
-    return exp
+# ---------------------------------------------------------------- diamonds (regression)
 
 
 def _diamond_inputs(X: pd.DataFrame) -> list[dict[str, Any]]:
@@ -311,6 +316,48 @@ def _diamond_split():
     df = load_diamonds()
     X, y = df[DIAMOND_NUMERIC + DIAMOND_CATEGORICAL], df["price"]
     return X, train_test_split(X, y, **SPLIT)
+
+
+def build_diamonds_simple() -> Experiment:
+    df = load_diamonds()
+    lo, hi = iqr_bounds(df["price"])
+    kept = df[df["price"].between(lo, hi)]
+    X, y = kept[["carat"]], kept["price"]
+    X_train, X_test, y_train, y_test = train_test_split(X, y, **SPLIT)
+    pipe = diamonds_simple_pipeline().fit(X_train, y_train)
+    metrics, _ = _regression_metrics(pipe, X_train, X_test, y_train, y_test)
+    removed = len(df) - len(kept)
+    exp = Experiment(
+        key="diamonds-simple",
+        title="Pricing a diamond by its weight",
+        notebook="onelinreg.ipynb",
+        task="regression",
+        target="price",
+        target_label="Predicted price",
+        pipeline=pipe,
+        X_train=X_train,
+        X_test=X_test,
+        y_train=y_train,
+        y_test=y_test,
+        inputs=[_num("carat", "Carat", X["carat"], step=0.01, unit="ct")],
+        sweep_features=["carat"],
+        preprocessing=[
+            "Dropped the row-index column and 20 rows with a zero x, y or z",
+            f"Removed {removed:,} price outliers ({removed / len(df):.1%}) with the 1.5 × IQR rule: "
+            f"prices above ${hi:,.0f} were dropped",
+            "Kept one feature, carat",
+            "70/30 train/test split, random_state=101",
+            "LinearRegression(): one straight line, price = intercept + slope × carat",
+        ],
+        metrics=metrics,
+    )
+    model = pipe.named_steps["model"]
+    sample = X_train.assign(price=y_train).sample(500, random_state=7)
+    exp.extras["observed"] = {"features": ["carat"], "rows": sample[["carat", "price"]].values.tolist()}
+    exp.extras["features"] = ["carat"]
+    exp.extras["intercept"] = float(model.intercept_)
+    exp.extras["coefficients"] = {"carat": float(model.coef_[0])}
+    return exp
 
 
 def build_diamonds_linear() -> Experiment:
@@ -394,6 +441,225 @@ def build_diamonds_poly() -> Experiment:
     return exp
 
 
+# ---------------------------------------------------------------- student depression (classification)
+
+
+def _depression_inputs(X: pd.DataFrame) -> list[dict[str, Any]]:
+    return [
+        _choice(
+            "Health_condition",
+            "Health condition",
+            ["Good", "Normal", "Abnormal", "Critical"],
+            hint="The strongest signal in this data; see How it works",
+        ),
+        _choice("Gender", "Gender", ["Female", "Male"]),
+        _choice("Relationship_status", "Relationship status", ["Single", "In a Relationship", "Complicated"],
+                ["Single", "In a relationship", "Complicated"]),
+        _choice("Marital_status", "Marital status", ["Unmarried", "Married", "Separated"]),
+        _choice("Family_background", "Family background", ["Lower Middle class", "Middle class", "Rich class"],
+                ["Lower middle", "Middle", "Rich"]),
+        _choice("Living_style", "Living arrangement", ["Bachelor", "Family"], ["Bachelor housing", "With family"]),
+        _choice("friend_circle", "Has a friend circle", ["Yes", "No"]),
+        _choice(
+            "Home_division",
+            "Home division",
+            ["Barisal", "Chittagong", "Dhaka", "Khulna", "Mymensingh", "Rajshahi", "Rangpur", "Sylhet"],
+            hint="Division of Bangladesh",
+        ),
+        _num("Age", "Age", X["Age"], step=1, unit="yrs", integer=True),
+        _num("Current_semester", "Current semester", X["Current_semester"], step=1, integer=True),
+        _num("CGPA", "CGPA", X["CGPA"], step=0.01, hint="Out of 4.00"),
+        _num("Cost_without_study", "Living costs (excl. study)", X["Cost_without_study"], step=100, integer=True),
+    ]
+
+
+def _depression_frame() -> tuple[pd.DataFrame, pd.Series]:
+    df = load_depression()
+    return df[DEP_NUMERIC + DEP_CATEGORICAL], (df["Depression"] == "Yes").astype(int).rename("Depression")
+
+
+def _classification_metrics(pipe, X_train, X_test, y_train, y_test) -> dict[str, Any]:
+    y_pred = pipe.predict(X_test)
+    p, r, f1, support = precision_recall_fscore_support(y_test, y_pred)
+    return {
+        "accuracy": float(accuracy_score(y_test, y_pred)),
+        "accuracy_train": float(accuracy_score(y_train, pipe.predict(X_train))),
+        "per_class": {
+            str(c): {"precision": float(p[i]), "recall": float(r[i]), "f1": float(f1[i]), "support": int(support[i])}
+            for i, c in enumerate([0, 1])
+        },
+        "confusion": confusion_matrix(y_test, y_pred).tolist(),
+        "n_train": int(len(X_train)),
+        "n_test": int(len(X_test)),
+    }
+
+
+def _depression_experiment(key, title, notebook, pipe, split, steps, *, X) -> Experiment:
+    X_train, X_test, y_train, y_test = split
+    exp = Experiment(
+        key=key,
+        title=title,
+        notebook=notebook,
+        task="classification",
+        target="Depression",
+        target_label="Chance of depression",
+        pipeline=pipe,
+        X_train=X_train,
+        X_test=X_test,
+        y_train=y_train,
+        y_test=y_test,
+        inputs=_depression_inputs(X),
+        sweep_features=DEP_SWEEP,
+        preprocessing=steps,
+        metrics=_classification_metrics(pipe, X_train, X_test, y_train, y_test),
+    )
+    pts = X_train.assign(Depression=y_train).sample(800, random_state=7)
+    exp.extras["observed"] = {"features": DEP_SWEEP, "rows": pts[DEP_SWEEP + ["Depression"]].values.tolist()}
+    encode = pipe.named_steps["encode"]
+    exp.extras["features"] = [str(f) for f in encode.get_feature_names_out()]
+    return exp
+
+
+DUMMIES_STEP = "One-hot encoded the 8 categorical columns, dropping the first level of each"
+SCALE_STEP = "StandardScaler on Age, Current_semester and Cost_without_study (CGPA left as is)"
+
+
+def build_depression_logreg() -> Experiment:
+    X, y = _depression_frame()
+    split = train_test_split(X, y, **SPLIT, stratify=y)
+    pipe = depression_pipeline(LogisticRegression()).fit(split[0], split[2])
+    return _depression_experiment(
+        "depression-logreg",
+        "Is this student depressed? A logistic answer",
+        "logreg.ipynb",
+        pipe,
+        split,
+        [
+            DUMMIES_STEP,
+            "Mapped Depression to 1 (Yes) and 0 (No)",
+            "70/30 train/test split, stratified on Depression, random_state=101",
+            SCALE_STEP + ", fitted on the training set",
+            "LogisticRegression() with default settings",
+        ],
+        X=X,
+    )
+
+
+def _dt_knn_nb_split():
+    X, y = _depression_frame()
+    return X, train_test_split(X, y, **SPLIT)
+
+
+DT_KNN_NB_STEPS = [
+    DUMMIES_STEP,
+    "Mapped Depression to 1 (Yes) and 0 (No)",
+    "70/30 train/test split, random_state=101 (not stratified)",
+    SCALE_STEP + ", fitted on the training set",
+]
+
+
+def build_depression_tree() -> Experiment:
+    X, split = _dt_knn_nb_split()
+    pipe = depression_pipeline(DecisionTreeClassifier(criterion="entropy", max_depth=3, random_state=0))
+    pipe.fit(split[0], split[2])
+    exp = _depression_experiment(
+        "depression-tree",
+        "Is this student depressed? Three yes/no questions",
+        "dt_knn_nb.ipynb",
+        pipe,
+        split,
+        DT_KNN_NB_STEPS
+        + ["DecisionTreeClassifier(criterion='entropy', max_depth=3, random_state=0): at most 3 questions per answer"],
+        X=X,
+    )
+    exp.metrics["tree_leaves"] = int(pipe.named_steps["model"].get_n_leaves())
+    return exp
+
+
+def build_depression_knn() -> Experiment:
+    X, split = _dt_knn_nb_split()
+    X_train, X_test, y_train, y_test = split
+    # As in the notebook: try odd k from 1 to 39 and keep the best test accuracy.
+    scores = [depression_pipeline(KNeighborsClassifier(n_neighbors=k)).fit(X_train, y_train).score(X_test, y_test)
+              for k in KNN_KS]
+    best_k = KNN_KS[scores.index(max(scores))]
+    pipe = depression_pipeline(KNeighborsClassifier(n_neighbors=best_k)).fit(X_train, y_train)
+    exp = _depression_experiment(
+        "depression-knn",
+        "Is this student depressed? Ask the nearest neighbours",
+        "dt_knn_nb.ipynb",
+        pipe,
+        split,
+        DT_KNN_NB_STEPS
+        + [
+            f"Tried k = 1, 3, …, 39 and kept the best test accuracy: k = {best_k}",
+            f"KNeighborsClassifier(n_neighbors={best_k}): the answer is a vote of the {best_k} most similar students",
+        ],
+        X=X,
+    )
+    exp.metrics["best_k"] = best_k
+    exp.extras["k_scores"] = {"k": KNN_KS, "accuracy": [float(s) for s in scores]}
+    return exp
+
+
+def build_depression_nb() -> Experiment:
+    X, split = _dt_knn_nb_split()
+    pipe = depression_pipeline(GaussianNB()).fit(split[0], split[2])
+    return _depression_experiment(
+        "depression-nb",
+        "Is this student depressed? Weighing the evidence",
+        "dt_knn_nb.ipynb",
+        pipe,
+        split,
+        DT_KNN_NB_STEPS + ["GaussianNB(): each column treated as independent evidence, combined with Bayes' rule"],
+        X=X,
+    )
+
+
+SVM_SPLIT = {"test_size": 0.20, "random_state": 42}
+
+
+def build_depression_svm() -> Experiment:
+    X, y = _depression_frame()
+    split = train_test_split(X, y, **SVM_SPLIT, stratify=y)
+    pipe = depression_svm_pipeline().fit(split[0], split[2])
+    exp = _depression_experiment(
+        "depression-svm",
+        "Is this student depressed? Drawing the widest margin",
+        "SVM_Classifiction.ipynb",
+        pipe,
+        split,
+        [
+            "80/20 train/test split, stratified on Depression, random_state=42",
+            "OneHotEncoder on the 8 categorical columns, keeping every level",
+            "StandardScaler on all 4 numeric columns (Age, Current_semester, CGPA, Cost_without_study)",
+            "SVC() with default settings (RBF kernel, C=1); probabilities shown here come from Platt scaling",
+        ],
+        X=X,
+    )
+    # The notebook's follow-up: retrain without Health_condition to test for leakage.
+    without = [c for c in DEP_CATEGORICAL if c != "Health_condition"]
+    X_tr, X_te, y_tr, y_te = (part.drop(columns="Health_condition") if i < 2 else part for i, part in enumerate(split))
+    alt = depression_svm_pipeline(without)
+    alt.set_params(model=SVC())
+    alt.fit(X_tr, y_tr)
+    pred = alt.predict(X_te)
+    exp.metrics["without_health"] = {
+        "accuracy": float(accuracy_score(y_te, pred)),
+        "recall_1": float(precision_recall_fscore_support(y_te, pred)[1][1]),
+    }
+    return exp
+
+
 def build_all() -> dict[str, Experiment]:
-    exps = [build_titanic(), build_diamonds_linear(), build_diamonds_poly()]
+    exps = [
+        build_diamonds_simple(),
+        build_diamonds_linear(),
+        build_diamonds_poly(),
+        build_depression_logreg(),
+        build_depression_tree(),
+        build_depression_knn(),
+        build_depression_nb(),
+        build_depression_svm(),
+    ]
     return {e.key: e for e in exps}

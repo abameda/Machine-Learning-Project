@@ -2,7 +2,7 @@
 
 <img src="brand/logo/modellab-horizontal-1200.png" alt="Model Lab" width="520">
 
-### Three classic machine learning experiments, turned into an interactive exhibit.
+### Eight classic machine learning experiments, turned into an interactive exhibit.
 
 Pick a model, tweak the inputs, and watch the prediction move, with the real features, preprocessing and held-out metrics one click away.
 
@@ -19,11 +19,11 @@ Pick a model, tweak the inputs, and watch the prediction move, with the real fea
 
 ## ✨ What is it?
 
-**Model Lab** wraps three Jupyter notebooks in a polished split-screen web app. Each experiment opens on a random **held-out** sample, so every number you see is honest.
+**Model Lab** wraps six Jupyter notebooks (eight models) in a polished split-screen web app. Each experiment opens on a random **held-out** sample, so every number you see is honest.
 
 - 🎯 **Live prediction**: a large, instantly updating result as you edit any input
 - 🔀 **What If?**: pin a baseline, change one feature, and see the exact difference
-- 📈 **Model-specific charts**: survival curves for Titanic, actual-vs-predicted for diamonds
+- 📈 **Model-specific charts**: probability curves for the depression classifiers, fitted lines and actual-vs-predicted for diamonds
 - 🧠 **How it works**: the real features, preprocessing steps and measured metrics
 - ✅ **Input validation**: ranges come from the data, with a clear message per field
 - 📴 **Offline**: after first setup, fonts and scripts are bundled, no internet needed
@@ -32,9 +32,14 @@ Pick a model, tweak the inputs, and watch the prediction move, with the real fea
 
 | # | Notebook | Dataset → target | Model | Held-out result |
 |---|----------|------------------|-------|-----------------|
-| 01 | `logreg.ipynb` | `Titanic.csv` → `Survived` | Logistic regression | **78.7%** accuracy (268 passengers) |
+| 01 | `onelinreg.ipynb` | `diamonds.csv` → `price` | Simple linear regression (carat only) | **R² 0.84**, MAE $706 |
 | 02 | `mullinreg.ipynb` | `diamonds.csv` → `price` | Multiple linear regression | **R² 0.92**, MSE 1,239,243 |
 | 03 | `polylinreg.ipynb` | `diamonds.csv` → `price` | Degree-2 polynomial regression | **R² 0.97**, MAE $402 |
+| 04 | `logreg.ipynb` | `Student_Depression_Dataset.csv` → `Depression` | Logistic regression | **97.1%** accuracy (1,340 students) |
+| 05 | `dt_knn_nb.ipynb` | `Student_Depression_Dataset.csv` → `Depression` | Decision tree (entropy, depth 3) | **88.7%** accuracy (1,340 students) |
+| 06 | `dt_knn_nb.ipynb` | `Student_Depression_Dataset.csv` → `Depression` | K-nearest neighbours (k = 5) | **94.6%** accuracy (1,340 students) |
+| 07 | `dt_knn_nb.ipynb` | `Student_Depression_Dataset.csv` → `Depression` | Gaussian naive Bayes | **97.0%** accuracy (1,340 students) |
+| 08 | `SVM_Classifiction.ipynb` | `Student_Depression_Dataset.csv` → `Depression` | Support vector machine (RBF) | **98.8%** accuracy (893 students) |
 
 ## 🏗️ Architecture
 
@@ -53,7 +58,7 @@ Everything, API and interface, is served from **one address: <http://127.0.0.1:8
 
 Requirements: **Python 3.11+** and **Node.js 20+** (Node is only needed once, to build the interface).
 
-**Easiest (Windows):** double-click `start-demo.cmd`. On first run it creates `.venv`, installs `requirements.txt`, builds `web/dist` if missing, starts the server, and opens the app when the models are ready (about 5–10 seconds). Keep its window open; close it or press Ctrl+C to stop.
+**Easiest (Windows):** double-click `start-demo.cmd`. On first run it creates `.venv`, installs `requirements.txt`, builds `web/dist` if missing, starts the server, and opens the app when the models are ready (about 20 seconds). Keep its window open; close it or press Ctrl+C to stop.
 
 **Manual** (PowerShell, from the repo root):
 
@@ -72,20 +77,22 @@ Then open <http://127.0.0.1:8765/>.
 
 ## 🎬 60-second walkthrough
 
-1. **Gallery**: three experiments, each measured on held-out data. Open **01 Titanic**.
-2. **Sample**: each experiment starts on a random test-set row. Click **New sample** to see it change.
-3. **What If?**: **Pin baseline**, then switch **Sex** or **Ticket class**; baseline and difference sit side by side.
-4. **Diamonds, linear**: open **02**, pin a baseline, change **Clarity**. The price difference is that one coefficient.
-5. **Diamonds, polynomial**: open **03** and raise **Carat**; x, y and z scale with it and the fitted curve bends upward. Type `9` to see validation.
-6. **How it works**: features, preprocessing and held-out metrics.
+1. **Gallery**: eight experiments, each measured on held-out data. Open **01**: one straight line from carat to price.
+2. **Diamonds, linear**: open **02**, pin a baseline, change **Clarity**. The price difference is that one coefficient.
+3. **Diamonds, polynomial**: open **03** and raise **Carat**; x, y and z scale with it and the fitted curve bends upward. Type `9` to see validation.
+4. **Depression, logistic**: open **04**. Each experiment starts on a random test-set row; click **New sample** to see it change.
+5. **What If?**: **Pin baseline**, then switch **Health condition** from *Normal* to *Critical*; baseline and difference sit side by side.
+6. **Compare models**: try the same student in **05–08**: the tree's curve moves in steps, KNN's in jumps of 20 points, the SVM's smoothly.
+7. **How it works**: features, preprocessing, held-out metrics, and the SVM notebook's leakage test.
 
 ## 🔬 How the models were extracted
 
 `api/pipelines.py` rebuilds each notebook as a scikit-learn `Pipeline` that accepts raw inputs (`Sex="female"`, `cut="Ideal"`, …):
 
-- the same row cleaning as the notebook (Titanic: median Age, mode Embarked; diamonds: drop the 20 rows with a zero x, y or z)
+- the same row cleaning as the notebook (diamonds: drop the 20 rows with a zero x, y or z; simple regression: also drop price outliers by the 1.5 × IQR rule)
 - `NotebookDummies`, equivalent to `pd.get_dummies(drop_first=True)` with categories fixed at training time
-- the same split (`test_size=0.30, random_state=101`) and the same estimators
+- `ScaleColumns`, the notebooks' in-place `StandardScaler` on the integer columns only (CGPA stays unscaled, as in the notebooks); the SVM uses the notebook's own `ColumnTransformer`
+- the same split (`test_size=0.30, random_state=101`, stratified where the notebook stratifies; 80/20 with `random_state=42` for the SVM) and the same estimators
 
 Models train when the server starts (a few seconds), so there are no stale pickles.
 
@@ -95,15 +102,17 @@ Models train when the server starts (a few seconds), so there are no stale pickl
 .venv\Scripts\python -m api.verify_notebooks
 ```
 
-This replays each notebook's code and requires identical predictions on every held-out row. It also parses the outputs saved in the `.ipynb` files (prediction tables, classification report, MSE, R², MAE, intercept). All 20 checks pass with the pinned versions.
+This replays each notebook's code and requires identical predictions on every held-out row. It also parses the outputs saved in the `.ipynb` files (prediction tables, classification reports, confusion matrices, accuracy, MSE, R², MAE, RMSE, intercept, the chosen k). All 53 checks pass with the pinned versions.
 
 ## 📝 Good to know
 
-- **Input ranges** match the data (e.g. carat 0.2–5.01, Titanic age 0.42–80); the API validates every field.
+- **Input ranges** match the data (e.g. carat 0.2–5.01, student age 17–28, CGPA 2.25–4.00); the API validates every field.
 - **Polynomial notebook label**: the notebook prints `MSE: 401.64`, but it is computed with `mean_absolute_error`. The app labels it as MAE.
 - **Linear prices can be negative** for very small stones, exactly as in the notebook's own predictions.
 - **Fitted curves** sweep one input over the central 99% of training values; for carat, x, y and z scale by the cube root of the carat ratio so every point is a plausible stone.
-- The Titanic model keeps the default `LogisticRegression()` (stops at 100 iterations with a convergence warning, as in the notebook) so results match.
+- **Health condition dominates the depression data**: every *Critical* student is depressed and every *Good* one is not. The SVM notebook retrains without it and accuracy drops to 74.6% (recall 18%); the app shows this under **How it works**.
+- **KNN's k** is picked by test accuracy, as in the notebook, so its test score is slightly optimistic.
+- **SVM probabilities** come from `SVC(probability=True)` (Platt scaling). The fitted SVM, and so every predicted class, is identical to the notebook's `SVC()`; near the boundary the shown percentage can sit slightly on the other side of 50%.
 
 ## 📁 Project layout
 
@@ -115,5 +124,5 @@ web/src/                 React + TypeScript interface (Vite)
 start-demo.cmd           Windows launcher
 brand/                   logo kit: masters, lockups, one-colour, icons, GUIDELINES.md
 media/                   team photos (git-ignored)
-*.ipynb, *.csv           original notebooks and datasets
+*.ipynb, *.csv           original notebooks and datasets (diamonds, student depression)
 ```

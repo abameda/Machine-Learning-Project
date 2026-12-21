@@ -37,7 +37,7 @@ rem 3. Open the browser once the models are trained and the server answers.
 start "" /b powershell -NoProfile -WindowStyle Hidden -Command "for ($i = 0; $i -lt 240; $i++) { try { Invoke-WebRequest -UseBasicParsing '%URL%api/health' -TimeoutSec 1 | Out-Null; Start-Process '%URL%'; exit } catch { Start-Sleep -Milliseconds 500 } }"
 
 echo.
-echo   Model Lab is starting at %URL%  (training the three models takes a few seconds)
+echo   Model Lab is starting at %URL%  (training the eight models takes about 20 seconds)
 echo   Keep this window open during the demo. Close it, or press Ctrl+C, to stop.
 echo.
 "%PY%" -m uvicorn api.main:app --host 127.0.0.1 --port %PORT%

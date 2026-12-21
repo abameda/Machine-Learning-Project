@@ -80,13 +80,19 @@ function Was({ spec, was }: { spec: ChoiceInput | NumberInput; was?: Value }) {
 
 function ChoiceField({ spec, value, error, was, onChange }: FieldProps<ChoiceInput>) {
   const t = useT();
+  const n = spec.options.length;
+  // Many long labels (e.g. eight place names) do not fit one row; short codes (clarity grades) do.
+  const wrap = n >= 6 && spec.options.map((_, i) => t.option(spec, i)).join("").length > 40;
   return (
     <fieldset className={`field ${was !== undefined ? "is-changed" : ""} ${error ? "has-error" : ""}`}>
       <legend className="field__label">
         {t.label(spec)}
         <Was spec={spec} was={was} />
       </legend>
-      <div className={`seg ${spec.options.length >= 5 ? "seg--dense" : ""}`} style={{ ["--n" as string]: spec.options.length }}>
+      <div
+        className={`seg ${n >= 5 ? "seg--dense" : ""} ${wrap ? "seg--wrap" : ""}`}
+        style={{ ["--n" as string]: wrap ? Math.ceil(n / 2) : n }}
+      >
         {spec.options.map((opt, i) => (
           <label key={String(opt)} className="seg__opt" title={t.hint(spec) || undefined}>
             <input

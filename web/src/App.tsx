@@ -42,7 +42,7 @@ export function App() {
         </a>
         <nav className="topnav" aria-label={t.sections}>
           {experiments?.map((e, i) => (
-            <a key={e.key} href={`#/${e.key}`} aria-current={e.key === route ? "page" : undefined}>
+            <a key={e.key} href={`#/${e.key}`} title={t.expTitle(e)} aria-current={e.key === route ? "page" : undefined}>
               <span className="topnav__num">0{i + 1}</span> {t.nav[e.key] ?? t.expTitle(e)}
             </a>
           ))}

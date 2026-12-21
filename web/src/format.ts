@@ -32,7 +32,7 @@ export function formatInput(spec: InputSpec, v: Value, t: Text): string {
     return i >= 0 ? t.option(spec, i) : String(v);
   }
   const unit = t.unit(spec);
-  return spec.unit === "£" ? ltr(`£${v}`) : `${ltr(String(v))}${unit ? " " + unit : ""}`;
+  return `${ltr(String(v))}${unit ? " " + unit : ""}`;
 }
 
 export function labelFor(exp: Experiment, feature: string, t: Text): string {
