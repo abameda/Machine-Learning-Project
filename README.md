@@ -1,31 +1,48 @@
 <div align="center">
 
-<img src="brand/logo/modellab-horizontal-1200.png" alt="Model Lab" width="520">
+<img src="brand/sign/kalamdata-sign.svg" alt="Kalam Data (كلام داتا): a hanging café sign lit in old LED bulbs, with a glass of tea on top" width="680">
 
-### Eight classic machine learning experiments, turned into an interactive exhibit.
+# كلام داتا · Kalam Data
 
-Pick a model, tweak the inputs, and watch the prediction move, with the real features, preprocessing and held-out metrics one click away.
+### مش كلام فاضي… ده كلام داتا
+**Not idle talk. Data talk.**
 
-![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)
-![scikit-learn](https://img.shields.io/badge/scikit--learn-1.9-F7931E?logo=scikitlearn&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
-![React](https://img.shields.io/badge/React-TypeScript-61DAFB?logo=react&logoColor=black)
-![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)
-![Offline](https://img.shields.io/badge/runs-fully%20offline-1d44d8)
+Eight classic machine learning models, served like tea at an Egyptian café.<br>
+Pull up a chair, change one input, and watch the prediction move.
+
+![Python](https://img.shields.io/badge/Python-3.11+-0E1B20?logo=python&logoColor=FFE6A8)
+![scikit-learn](https://img.shields.io/badge/scikit--learn-1.9-0E1B20?logo=scikitlearn&logoColor=F2A65A)
+![FastAPI](https://img.shields.io/badge/FastAPI-0E1B20?logo=fastapi&logoColor=8CC9A1)
+![React](https://img.shields.io/badge/React-TypeScript-0E1B20?logo=react&logoColor=8CC9A1)
+![Vite](https://img.shields.io/badge/Vite-0E1B20?logo=vite&logoColor=FFE6A8)
+![Offline](https://img.shields.io/badge/runs-fully%20offline-A8481A)
+![Arabic first](https://img.shields.io/badge/%D8%B9%D8%B1%D8%A8%D9%8A-first-C9A15A)
 
 </div>
 
 ---
 
-## ✨ What is it?
+## ☕ What is it?
 
-**Model Lab** wraps six Jupyter notebooks (eight models) in a polished split-screen web app. Each experiment opens on a random **held-out** sample, so every number you see is honest.
+**Kalam Data** wraps six Jupyter notebooks (eight models) in a split-screen web app, in Egyptian Arabic first, with English one click away. Each experiment opens on a random **held-out** sample, so every number you see is honest.
 
-- 🎯 **Live prediction**: a large, instantly updating result as you edit any input
+<table>
+<tr>
+<td width="50%"><img src="brand/readme/home.png" alt="Home: the hanging Kalam Data sign over the live diamond-price probe"></td>
+<td width="50%"><img src="brand/readme/model.png" alt="A model page: inputs on one side, the live prediction and its probability curve on the other"></td>
+</tr>
+<tr>
+<td align="center"><sub>The sign sways, the tea sloshes, the bulbs chase.</sub></td>
+<td align="center"><sub>Every input and the live answer on one screen.</sub></td>
+</tr>
+</table>
+
+- 🎯 **Live prediction**: a large result that updates as you edit any input
 - 🔀 **What If?**: pin a baseline, change one feature, and see the exact difference
 - 📈 **Model-specific charts**: probability curves for the depression classifiers, fitted lines and actual-vs-predicted for diamonds
 - 🧠 **How it works**: the real features, preprocessing steps and measured metrics
 - ✅ **Input validation**: ranges come from the data, with a clear message per field
+- 🪧 **A sign with physics**: the board is a damped pendulum in the wind, the tea surface stays level and lags behind, and the LED letters boot with an old-power flicker. Reduced motion stills it all.
 - 📴 **Offline**: after first setup, fonts and scripts are bundled, no internet needed
 
 ## 🧪 The experiments
@@ -122,7 +139,7 @@ api/main.py              FastAPI: /api/experiments, /sample, /predict; serves we
 api/verify_notebooks.py  notebook-equivalence checks
 web/src/                 React + TypeScript interface (Vite)
 start-demo.cmd           Windows launcher
-brand/                   logo kit: masters, lockups, one-colour, icons, GUIDELINES.md
+brand/                   the sign (animated SVG + PNG), icons, screenshots, GUIDELINES.md
 media/                   team photos (git-ignored)
 *.ipynb, *.csv           original notebooks and datasets (diamonds, student depression)
 ```

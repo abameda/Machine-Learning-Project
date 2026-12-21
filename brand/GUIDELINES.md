@@ -1,49 +1,54 @@
-# Model Lab: logo usage
+# Kalam Data (كلام داتا): brand guide
+
+> مش كلام فاضي… ده كلام داتا. Not idle talk: data talk.
 
 ## The idea
 
-A hollow **ring** (the pinned baseline) and a solid **cobalt dot** (the live prediction), set in a chart corner. It is the app's What If? comparison drawn as a single sign: a pinned baseline, one change, and the prediction that moved.
+An Egyptian café sign at night. A speech-bubble board hangs from a wall bracket on two chains, its name spelled in old LED bulbs, with a glass of tea on top. *Kalam* is talk, *data* is what the talk is made of: sit down with a tea and ask the models a question.
+
+The sign is alive in the app: it sways in the wind, the tea stays level and sloshes, the steam leans, and the letters boot with an old-power flicker before they hold. With reduced motion turned on, everything sits still and lit.
 
 ## Files (`brand/`)
 
 | Use | File |
 |---|---|
-| Primary: website headers, slides, report covers | `logo/modellab-horizontal.svg` (PNG: `modellab-horizontal-1200.png`) |
-| Square spaces, title slides, posters | `logo/modellab-stacked.svg` |
-| Symbol alone, 48 px and up | `logo/modellab-symbol.svg` |
-| Symbol alone, under 48 px | `logo/modellab-symbol-small.svg` (heavier frame, wider gaps) |
-| On near-black or dark photos | `*-reversed.svg` (geometry thinned about 10% to offset glare) |
-| One colour (print, stamps, embroidery) | `*-black.svg`, `*-white.svg`, `*-mono-1d44d8.svg` |
-| Browser and devices | `icons/favicon.svg` (adapts to dark tabs), `favicon.ico`, `apple-touch-icon.png`, `icon-192/512.png`, `maskable-512.png` |
+| Primary mark, animated (README, slides, web) | `sign/kalamdata-sign.svg` (font embedded, plays in an `<img>`) |
+| Primary mark, still | `sign/kalamdata-sign.png` (1360 × 784) |
+| Browser and devices | `icons/favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, `icon-192/512.png`, `maskable-512.png` |
+| App screenshots | `readme/home.png`, `readme/model.png` |
+
+The live sign is the React component `web/src/KalamSign.tsx`: `variant="full"` for the home page and footer, `variant="nav"` for the header.
+
+## Direction
+
+The bracket always comes out of the wall on the reading-start side: the left in English, the right in Arabic. The glass moves to the far end with it. The lettering never mirrors.
 
 ## Colour
 
-| Name | HEX | RGB | Role |
-|---|---|---|---|
-| Ink | `#15140F` | 21 20 15 | Frame, ring, wordmark |
-| Cobalt | `#1D44D8` | 29 68 216 | The dot; charts and highlights in the app |
-| Paper | `#F3EFE6` | 243 239 230 | Background |
-| Cobalt on dark | `#6E8BFF` | 110 139 255 | The dot on ink backgrounds |
+| Name | HEX | Role |
+|---|---|---|
+| Night teal (ink) | `#0E1B20` | The wall: header, hero, footer, panels |
+| Board | `#12343D` | The sign's face |
+| Brass | `#C9A15A` | Inner frame, chain rings |
+| Bulb | `#FFE6A8` / `#FFD27A` | LED letters / marquee bulbs |
+| Mint | `#8CC9A1` | Subtitle, glass rim, tea leaf |
+| Tea | `#A8481A` (on paper), `#F2A65A` (on ink) | What moved: highlights, the live prediction, primary buttons |
+| Paper | `#F3EFE6` | The room: results and charts |
 
-Use only these combinations: Ink + Cobalt on Paper or white, Paper + Cobalt-on-dark on Ink, or any single colour on its own.
+In CSS these are the `--ink*`, `--paper*` and `--tea*` tokens in `web/src/styles.css`.
 
 ## Type
 
-The wordmark is **Bricolage Grotesque** at weight 650, converted to outlines (SIL Open Font License, so use in a logo is allowed). Don't retype it. Use the files. In the interface, Bricolage Grotesque is used for text and IBM Plex Mono for labels and data.
-
-## Clear space and minimum size
-
-- **Clear space:** keep a margin equal to the dot's diameter on every side.
-- **Minimum size:** horizontal lockup 120 px wide (25 mm in print); symbol 16 px using the small cut.
+- **Lalezar** for the sign's name only (SIL Open Font License, bundled through `@fontsource/lalezar`).
+- **Bricolage Grotesque** and **IBM Plex Sans Arabic** for interface text, **IBM Plex Mono** for labels and data.
 
 ## Don't
 
-- Recolour the ring and the dot the same colour in a colour version. The contrast between baseline and live prediction is the idea.
-- Swap the ring and the dot, or move the dot to the lower left. The live value sits up and to the right.
-- Stretch, rotate, outline, or add shadows or gradients.
-- Place the colour version on mid-tones or busy photos. Use reversed or one colour instead.
+- Flip the letters with the bracket, or hang the bracket from the reading-end side.
+- Light the sign in cold white or neon blue. The bulbs are warm tungsten.
+- Put the sign on paper or a busy photo. It hangs on the night-teal wall.
+- Use the blur glow at header size. Small versions keep the letters sharp.
 
 ## Notes
 
-- Made from clean geometry on a 256-unit grid: filled outlines only, with no strokes, live text or effects.
 - Trademark clearance was not checked. Do a search before any commercial use.
