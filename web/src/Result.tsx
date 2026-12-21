@@ -48,7 +48,7 @@ export function Result({ exp, prediction, stale, baseline, changes, actual, onPi
     <section className={`result ${stale ? "is-stale" : ""} ${baseline ? "has-baseline" : ""}`} aria-label={t.prediction}>
       <div className="result__row">
         <div className="readout readout--now">
-          <span className="eyebrow">{baseline ? t.now : label}</span>
+          <span className="label">{baseline ? t.now : label}</span>
           <div aria-live="polite" aria-atomic="true">
             {prediction ? <Big exp={exp} value={prediction.value} className="big" /> : <span className="big big--empty">—</span>}
           </div>
@@ -72,11 +72,11 @@ export function Result({ exp, prediction, stale, baseline, changes, actual, onPi
         {baseline && prediction && (
           <>
             <div className="readout readout--base">
-              <span className="eyebrow">{t.baseline}</span>
+              <span className="label">{t.baseline}</span>
               <Big exp={exp} value={baseline.value} className="mid mid--base" />
             </div>
             <div className="readout readout--delta">
-              <span className="eyebrow">{t.difference}</span>
+              <span className="label">{t.difference}</span>
               <span className={`mid mid--delta ${Math.abs(delta) < 1e-9 ? "is-zero" : ""}`}>
                 {formatDelta(exp, deltaShown, t)}
               </span>

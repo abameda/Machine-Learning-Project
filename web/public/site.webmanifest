@@ -1,12 +1,12 @@
 {
-  "name": "Model Lab",
-  "short_name": "Model Lab",
+  "name": "Kalam Data · كلام داتا",
+  "short_name": "Kalam Data",
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
     { "src": "/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
-  "theme_color": "#F3EFE6",
+  "theme_color": "#0E1B20",
   "background_color": "#F3EFE6",
   "display": "standalone",
   "start_url": "/"

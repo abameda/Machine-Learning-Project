@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { api, type Experiment } from "./api";
 import { Gallery } from "./Gallery";
-import { LogoMark } from "./Logo";
+import { KalamSign } from "./KalamSign";
 import { Team } from "./Team";
 import { Workspace } from "./Workspace";
 import { useHashRoute } from "./hooks";
@@ -29,7 +29,7 @@ export function App() {
   const isTeam = route === "team";
 
   useEffect(() => {
-    document.title = current ? `${t.expTitle(current)} · Model Lab` : isTeam ? `${t.teamTitle} · Model Lab` : "Model Lab";
+    document.title = current ? `${t.expTitle(current)} · ${t.brand}` : isTeam ? `${t.teamTitle} · ${t.brand}` : t.brand;
   }, [current, isTeam, t]);
 
   return (
@@ -37,13 +37,12 @@ export function App() {
     <div className="app">
       <header className="topbar">
         <a href="#/" className="wordmark" aria-label={t.backToGallery}>
-          <LogoMark />
-          Model Lab
+          <KalamSign variant="nav" label={t.brand} />
         </a>
         <nav className="topnav" aria-label={t.sections}>
-          {experiments?.map((e, i) => (
+          {experiments?.map((e) => (
             <a key={e.key} href={`#/${e.key}`} title={t.expTitle(e)} aria-current={e.key === route ? "page" : undefined}>
-              <span className="topnav__num">0{i + 1}</span> {t.nav[e.key] ?? t.expTitle(e)}
+              {t.nav[e.key] ?? t.expTitle(e)}
             </a>
           ))}
           <a href="#/team" aria-current={isTeam ? "page" : undefined}>
@@ -59,13 +58,22 @@ export function App() {
       ) : error ? (
         <p className="banner banner--center">{t.serverDown}</p>
       ) : !experiments ? (
-        <p className="loading">{t.loading}</p>
+        <div className="loading" role="status">
+          <KalamSign label={t.brand} loading />
+          <p>{t.loading}</p>
+        </div>
       ) : current ? (
         <Workspace key={current.key} exp={current} />
       ) : (
         <Gallery experiments={experiments} />
       )}
-      <footer className="footer">
+      <footer className={`footer ${current ? "" : "footer--close"}`}>
+        {/* While loading, the sign is already the spinner above; one sign at a time. */}
+        {!current && experiments && (
+          <div className="footer__sign">
+            <KalamSign label={t.signLabel} />
+          </div>
+        )}
         <a href="https://abdelhmeed.com" target="_blank" rel="noopener noreferrer">
           {t.madeBy} <strong>{t.author}</strong>
           <span aria-hidden="true"> {t.external}</span>

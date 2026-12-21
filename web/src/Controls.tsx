@@ -36,9 +36,11 @@ export function Controls({ exp, draft, errors, baseline, onChange, linkDims, onL
 
   return (
     <div className="controls">
-      {choices.map((spec) => (
-        <ChoiceField key={spec.name} spec={spec} {...fieldProps(spec.name)} />
-      ))}
+      <div className="choice-grid">
+        {choices.map((spec) => (
+          <ChoiceField key={spec.name} spec={spec} {...fieldProps(spec.name)} />
+        ))}
+      </div>
       <div className="num-grid">
         {others.map((spec) => (
           <NumberField key={spec.name} spec={spec} {...fieldProps(spec.name)} />
@@ -84,7 +86,8 @@ function ChoiceField({ spec, value, error, was, onChange }: FieldProps<ChoiceInp
   // Many long labels (e.g. eight place names) do not fit one row; short codes (clarity grades) do.
   const wrap = n >= 6 && spec.options.map((_, i) => t.option(spec, i)).join("").length > 40;
   return (
-    <fieldset className={`field ${was !== undefined ? "is-changed" : ""} ${error ? "has-error" : ""}`}>
+    // Two or three short options share a row with a neighbour; longer sets take the full width.
+    <fieldset className={`field ${n >= 4 ? "field--wide" : ""} ${was !== undefined ? "is-changed" : ""} ${error ? "has-error" : ""}`}>
       <legend className="field__label">
         {t.label(spec)}
         <Was spec={spec} was={was} />

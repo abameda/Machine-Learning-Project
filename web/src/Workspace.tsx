@@ -152,8 +152,10 @@ export function Workspace({ exp }: { exp: Experiment }) {
       <aside className="panel" aria-label={t.inputs}>
         <div className="panel__head">
           <div>
-            <span className="eyebrow">{exp.notebook}</span>
             <h1 className="panel__title">{t.expTitle(exp)}</h1>
+            <p className="panel__src">
+              {t.blurb[exp.key]?.model} · <code>{exp.notebook}</code>
+            </p>
           </div>
           <button type="button" className="btn btn--sample" onClick={loadSample}>
             <DiceIcon /> {t.newSample}

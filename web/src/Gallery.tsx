@@ -1,6 +1,9 @@
+import { useState } from "react";
 import type { Experiment } from "./api";
-import { scale } from "./format";
+import { formatValue, scale } from "./format";
+import { useSize } from "./hooks";
 import { useT, type Text } from "./i18n";
+import { KalamSign } from "./KalamSign";
 
 function headline(exp: Experiment, t: Text) {
   const m = exp.metrics;
@@ -12,41 +15,155 @@ function headline(exp: Experiment, t: Text) {
 export function Gallery({ experiments }: { experiments: Experiment[] }) {
   const t = useT();
   const [line1, line2, moves] = t.galleryTitle;
+  const diamonds = experiments.filter((e) => e.task === "regression");
+  const students = experiments.filter((e) => e.task === "classification");
+  const simple = experiments.find((e) => e.extras.coefficients && e.extras.observed && e.inputs.length === 1);
+
   return (
     <main className="gallery">
-      <header className="gallery__intro">
-        <p className="eyebrow">{t.galleryEyebrow}</p>
-        <h1 className="gallery__title">
-          {line1}
-          <br />
-          {line2} <em>{moves}</em>
-        </h1>
+      <section className="signstage" aria-label={t.brand}>
+        <KalamSign label={t.signLabel} />
+      </section>
+      <section className="hero">
+        <div className="hero__text">
+          <h1 className="hero__title">{line1}</h1>
+          <p className="hero__lede">
+            {line2} {moves}
+          </p>
+          <p className="hero__sub">{t.heroSub}</p>
+          <a className="btn btn--light" href={`#/${(simple ?? experiments[0]).key}`}>
+            {t.heroCta}
+          </a>
+        </div>
+        {simple && <HeroProbe exp={simple} />}
+      </section>
+
+      <Chapter id="diamonds" tone="paper" title={t.chapterDiamonds} lede={t.chapterDiamondsLede} exps={diamonds} />
+      <Chapter id="students" tone="tea" title={t.chapterStudents} lede={t.chapterStudentsLede} exps={students} />
+    </main>
+  );
+}
+
+function Chapter({ id, tone, title, lede, exps }: { id: string; tone: string; title: string; lede: string; exps: Experiment[] }) {
+  const t = useT();
+  return (
+    <section className={`chapter chapter--${tone}`} aria-labelledby={`ch-${id}`}>
+      <header className="chapter__head">
+        <h2 id={`ch-${id}`} className="chapter__title">
+          {title}
+        </h2>
+        <p className="chapter__lede">{lede}</p>
       </header>
-      <ol className="gallery__grid">
-        {experiments.map((exp, i) => {
+      <ul className="rows">
+        {exps.map((exp, i) => {
           const b = t.blurb[exp.key];
           const h = headline(exp, t);
           return (
             <li key={exp.key} style={{ ["--i" as string]: i }}>
-              <a className="exhibit" href={`#/${exp.key}`}>
-                <span className="exhibit__num">0{i + 1}</span>
-                <MiniChart exp={exp} />
-                <span className="exhibit__model">{b.model}</span>
-                <h2 className="exhibit__title">{t.expTitle(exp)}</h2>
-                <p className="exhibit__q">{b.question}</p>
-                <span className="exhibit__foot">
-                  <span>
-                    <strong>{h.value}</strong> {h.label}
-                  </span>
-                  <span className="muted">{b.data}</span>
+              <a className="row" href={`#/${exp.key}`}>
+                <span className="row__main">
+                  <h3 className="row__title">{t.expTitle(exp)}</h3>
+                  <span className="row__q">{b.question}</span>
                 </span>
-                <span className="exhibit__cta">{t.openExperiment}</span>
+                <span className="row__metric">
+                  <strong>{h.value}</strong>
+                  <span>{h.label}</span>
+                  <span className="row__model">{b.model}</span>
+                  <span className="row__data">{b.data}</span>
+                </span>
+                <MiniChart exp={exp} />
+                <span className="row__go" aria-hidden="true">
+                  {t.arrowGo}
+                </span>
               </a>
             </li>
           );
         })}
-      </ol>
-    </main>
+      </ul>
+    </section>
+  );
+}
+
+/**
+ * The page's one live thing: the simple model's real line over its real diamonds.
+ * Point (or use the arrow keys) to weigh a stone; click to pin a baseline ring, the logo's idea.
+ */
+function HeroProbe({ exp }: { exp: Experiment }) {
+  const t = useT();
+  const [ref, size] = useSize<HTMLDivElement>();
+  const rows = exp.extras.observed!.rows;
+  const a = exp.extras.intercept ?? 0;
+  const b = Object.values(exp.extras.coefficients ?? {})[0] ?? 0;
+  const spec = exp.inputs[0];
+  const lo = spec.kind === "number" ? spec.min : 0.2;
+  const hi = Math.min(spec.kind === "number" ? spec.max : 2.5, 2.5);
+  const [carat, setCarat] = useState(1);
+  const [pin, setPin] = useState<number | null>(null);
+  const price = (c: number) => a + b * c;
+  const yMax = 19000;
+
+  const pad = { l: 24, r: 24, t: 16, b: 34 };
+  const w = size.width, hgt = size.height;
+  const sx = scale(lo, hi, pad.l, w - pad.r);
+  const sy = scale(0, yMax, hgt - pad.b, pad.t);
+  const clamp = (c: number) => Math.min(hi, Math.max(lo, c));
+  const fromEvent = (e: React.MouseEvent<SVGSVGElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    return clamp(lo + ((e.clientX - r.left - pad.l) / (r.width - pad.l - pad.r)) * (hi - lo));
+  };
+  const c = +carat.toFixed(2);
+
+  return (
+    <figure className="probe">
+      <div className="probe__read" aria-live="polite">
+        <span className="probe__price">{formatValue(exp, Math.max(0, price(c)))}</span>
+        <span className="probe__for">{t.probeFor(c.toFixed(2))}</span>
+        {pin !== null && (
+          <span className="probe__pin">{t.probePinned(pin.toFixed(2), formatValue(exp, Math.max(0, price(pin))))}</span>
+        )}
+      </div>
+      <div ref={ref} className="probe__plot">
+        {w > 0 && (
+          <svg
+            width={w}
+            height={hgt}
+            role="slider"
+            tabIndex={0}
+            aria-label={t.probeAria}
+            aria-valuemin={lo}
+            aria-valuemax={hi}
+            aria-valuenow={c}
+            aria-valuetext={`${c} ct, ${formatValue(exp, price(c))}`}
+            onPointerMove={(e) => setCarat(fromEvent(e))}
+            onPointerDown={(e) => setCarat(fromEvent(e))}
+            onClick={(e) => setPin(+fromEvent(e).toFixed(2))}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowRight" || e.key === "ArrowUp") setCarat((v) => clamp(v + 0.05));
+              else if (e.key === "ArrowLeft" || e.key === "ArrowDown") setCarat((v) => clamp(v - 0.05));
+              else if (e.key === "Enter" || e.key === " ") setPin(c);
+              else return;
+              e.preventDefault();
+            }}
+          >
+            {rows
+              .filter((r) => r[0] <= hi)
+              .map((r, i) => (
+                <circle key={i} className="probe__obs" cx={sx(r[0])} cy={sy(r[1])} r={2.4} />
+              ))}
+            <line className="probe__line" x1={sx(lo)} y1={sy(price(lo))} x2={sx(hi)} y2={sy(price(hi))} />
+            {[0.5, 1, 1.5, 2, 2.5].map((v) => (
+              <text key={v} className="probe__tick" x={sx(v)} y={hgt - 10} textAnchor="middle">
+                {v} ct
+              </text>
+            ))}
+            {pin !== null && <circle className="probe__ring" cx={sx(pin)} cy={sy(price(pin))} r={11} />}
+            <line className="probe__stem" x1={sx(c)} x2={sx(c)} y1={sy(price(c))} y2={hgt - pad.b} />
+            <circle className="probe__dot" cx={sx(c)} cy={sy(price(c))} r={10} />
+          </svg>
+        )}
+      </div>
+      <figcaption className="probe__cap">{t.probeHint}</figcaption>
+    </figure>
   );
 }
 

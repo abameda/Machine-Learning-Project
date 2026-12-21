@@ -1,4 +1,4 @@
-# Versions used to build and verify Model Lab against the notebooks (Python 3.11+).
+# Versions used to build and verify Kalam Data against the notebooks (Python 3.11+).
 fastapi==0.163.1
 uvicorn==0.54.0
 numpy==2.5.5

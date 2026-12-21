@@ -87,8 +87,8 @@ export function Team() {
   return (
     <main className="team">
       <header className="team__intro">
-        <p className="eyebrow">{t.teamEyebrow}</p>
         <h1 className="team__title">{t.teamTitle}</h1>
+        <p className="team__lede">{t.teamEyebrow}</p>
       </header>
       <div className="team__body">
         <figure
@@ -113,7 +113,6 @@ export function Team() {
 
           {slides?.length === 0 && (
             <div className="team__placeholder">
-              <span className="eyebrow">{t.teamPhotos}</span>
               <p>{t.photosMissing(<code>media</code>, <code>Amr.jpg</code>)}</p>
             </div>
           )}
@@ -151,7 +150,6 @@ export function Team() {
             const active = current?.member === i;
             return (
               <li key={name} className={active ? "is-active" : undefined} style={{ ["--i" as string]: i }}>
-                <span className="team__num">{String(i + 1).padStart(2, "0")}</span>
                 {slide === undefined ? (
                   <span className="team__name">{t.members[i]}</span>
                 ) : (

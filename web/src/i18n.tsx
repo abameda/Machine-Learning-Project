@@ -18,7 +18,9 @@ const en = {
   switchLang: "ar" as Lang,
   switchTitle: "اعرض الموقع بالعربي المصري",
 
-  backToGallery: "Model Lab, back to gallery",
+  brand: "Kalam Data",
+  signLabel: "Kalam Data (كلام داتا): a hanging café sign with a glass of tea on top",
+  backToGallery: "Kalam Data, back to gallery",
   sections: "Sections",
   team: "Team",
   teamTitle: "The team",
@@ -87,6 +89,17 @@ const en = {
   testAccuracy: "test accuracy",
   testR2: "test R²",
   openExperiment: "Open experiment →",
+  heroSub: "Eight models trained on real data: diamond prices and student depression. Change one input and watch the prediction move.",
+  heroCta: "Start with one line",
+  probeFor: (c: string) => `for a ${c} carat diamond`,
+  probePinned: (c: string, p: string) => `Pinned: ${c} ct at ${p}`,
+  probeHint: "The simple model's line over 500 real diamonds. Point at the chart to weigh a stone; click to pin it.",
+  probeAria: "Diamond weight in carats; the model's price follows",
+  chapterDiamonds: "What is this diamond worth?",
+  chapterDiamondsLede: "Three regressions on 53,920 stones, from weight alone to nine features that bend and interact.",
+  chapterStudents: "Is this student at risk?",
+  chapterStudentsLede: "Five classifiers on 4,464 surveyed students, each drawing the line between depressed and not in its own way.",
+  arrowGo: "→",
 
   // Workspace
   inputs: "Inputs",
@@ -191,7 +204,7 @@ const en = {
 
   // Team
   teamEyebrow: "The people behind the experiments",
-  teamPhotoAlt: "The Model Lab team",
+  teamPhotoAlt: "The Kalam Data team",
   wholeTeam: "The whole team",
   teamPhotos: "Team photos",
   loadingPhotos: "Loading photos",
@@ -358,7 +371,9 @@ const ar: Text = {
   switchLang: "en",
   switchTitle: "Show the site in English",
 
-  backToGallery: "Model Lab، ارجع للمعرض",
+  brand: "كلام داتا",
+  signLabel: "كلام داتا: يافطة قهوة متعلّقة وفوقها كوباية شاي",
+  backToGallery: "كلام داتا، ارجع للمعرض",
   sections: "الأقسام",
   team: "الفريق",
   teamTitle: "الفريق",
@@ -426,6 +441,17 @@ const ar: Text = {
   testAccuracy: "الدقة على بيانات الاختبار",
   testR2: "R² على بيانات الاختبار",
   openExperiment: "افتح التجربة ←",
+  heroSub: "تمن موديلات متدربة على داتا حقيقية: أسعار الألماظ واكتئاب الطلبة. غيّر مدخل واحد وشوف التوقع بيتحرك إزاي.",
+  heroCta: "ابدأ بخط واحد",
+  probeFor: (c: string) => `لألماظة وزنها ${c} قيراط`,
+  probePinned: (c: string, p: string) => `متثبّت: ${c} قيراط بـ ${p}`,
+  probeHint: "خط الموديل البسيط فوق ٥٠٠ ألماظة حقيقية. حرّك على الرسم عشان توزن حجر، ودوس عشان تثبّته.",
+  probeAria: "وزن الألماظة بالقيراط، والسعر المتوقع بيتبعه",
+  chapterDiamonds: "الألماظة دي تسوى كام؟",
+  chapterDiamondsLede: "تلات انحدارات على ٥٣٬٩٢٠ حجر، من الوزن لوحده لحد تسع خصائص بتنحني وتأثر في بعض.",
+  chapterStudents: "الطالب ده في خطر؟",
+  chapterStudentsLede: "خمس مصنّفات على ٤٬٤٦٤ طالب، كل واحد بيرسم الحد بين مكتئب ومش مكتئب بطريقته.",
+  arrowGo: "←",
 
   inputs: "المدخلات",
   newSample: "عينة جديدة",
@@ -523,7 +549,7 @@ const ar: Text = {
   threshold: "عتبة القرار: 50%",
 
   teamEyebrow: "الناس اللي ورا التجارب",
-  teamPhotoAlt: "فريق Model Lab",
+  teamPhotoAlt: "فريق كلام داتا",
   wholeTeam: "الفريق كله",
   teamPhotos: "صور الفريق",
   loadingPhotos: "بنحمّل الصور",
@@ -558,12 +584,14 @@ const ar: Text = {
 
 export const TEXT: Record<Lang, Text> = { en, ar };
 
-const STORAGE_KEY = "modellab-lang";
+const STORAGE_KEY = "kalamdata-lang";
+/** The key from before the rename, read once so returning visitors keep their language. */
+const OLD_STORAGE_KEY = "modellab-lang";
 
 /** Remembered choice, else Arabic. Storage can be unavailable (private mode), so every access is guarded. */
 export function initialLang(): Lang {
   try {
-    const saved = localStorage.getItem(STORAGE_KEY);
+    const saved = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(OLD_STORAGE_KEY);
     if (saved === "en" || saved === "ar") return saved;
   } catch {
     /* fall through */

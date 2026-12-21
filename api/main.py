@@ -1,4 +1,4 @@
-"""Model Lab API + static front end, served from one origin.
+"""Kalam Data API + static front end, served from one origin.
 
 Run:  .venv\\Scripts\\python -m uvicorn api.main:app --port 8765
 """
@@ -39,7 +39,7 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title="Model Lab", lifespan=lifespan)
+app = FastAPI(title="Kalam Data", lifespan=lifespan)
 
 
 MESSAGES = {
